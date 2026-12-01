@@ -522,7 +522,7 @@ html.mnt #mntBox{display:flex;min-height:100vh;align-items:center;justify-conten
 #mntBox details{margin-top:28px;text-align:left;border-top:1px solid #8884;padding-top:12px}#mntBox summary{cursor:pointer;text-align:center;opacity:.75}
 #mntBox form{display:flex;flex-direction:column;gap:8px;margin-top:10px}#mntBox input,#mntBox button{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid #8886}
 #mntBox .gbtn{display:block;text-align:center;margin:8px 0}#mntBox .mntmsg{min-height:1.2em;font-size:.9em;opacity:.85}
-#mntBar{position:sticky;top:0;z-index:999;background:#c0392b;color:#fff;text-align:center;padding:6px 10px;font-size:.92em}#mntBar button{margin-left:8px;font:inherit;padding:2px 10px;border-radius:6px;border:0;cursor:pointer}
+#mntAdm .mntal ul{margin:4px 0;padding-left:18px}#mntBar{position:sticky;top:0;z-index:999;background:#c0392b;color:#fff;text-align:center;padding:6px 10px;font-size:.92em}#mntBar button{margin-left:8px;font:inherit;padding:2px 10px;border-radius:6px;border:0;cursor:pointer}
 </style>
 </head><body>
 <div id="mntBox" role="main"><div class="mntc"><div class="mntic">🛠</div><h1>網站暫停服務</h1><p class="hint" id="mntMsg2"></p><div id="mntLogin"></div></div></div>
@@ -5365,23 +5365,32 @@ $('caseImport').addEventListener('change',async e=>{const file=e.target.files[0]
 $('caseBox').addEventListener('toggle',()=>{if(mid.matches)return;try{localStorage.setItem('b8-side',$('caseBox').open?'1':'0');}catch(e){}});}
 // 維修模式（supabase/083_maintenance.sql，主人 12月1日）：開咗就淨係管理員用到；其他人見到「網站暫停服務」，伺服器亦擋晒佢哋所有讀寫
 // 開／閂：管理員喺頂部紅色橫額或者「箭咀力度」→ 計法版本下面撳掣；或者 SQL：update public.site_maint set on_ = false where id = 1;
-var MNT={on:false,msg:'',ok:false};
-async function maintLoad(){if(!CLOUD)return;try{const r=await fetch(CLOUD.url+'/rest/v1/site_maint?select=on_,msg&id=eq.1',{headers:{apikey:CLOUD.key}});const j=await r.json();MNT.ok=r.ok&&Array.isArray(j)&&!!j[0];MNT.on=MNT.ok&&!!j[0].on_;MNT.msg=MNT.ok&&j[0].msg||'';}catch(e){}maintApply();}
-function maintApply(){const lock=!!(CLOUD&&MNT.on&&!ADMIN);document.documentElement.classList.toggle('mnt',lock);try{localStorage.setItem('b8-maint',lock?'1':'0');}catch(e){}
+var MNT={on:false,msg:'',ok:false,me:false,al:null};
+async function maintLoad(){if(!CLOUD)return;try{const r=await fetch(CLOUD.url+'/rest/v1/site_maint?select=on_,msg&id=eq.1',{headers:{apikey:CLOUD.key}});const j=await r.json();MNT.ok=r.ok&&Array.isArray(j)&&!!j[0];MNT.on=MNT.ok&&!!j[0].on_;MNT.msg=MNT.ok&&j[0].msg||'';}catch(e){}
+  MNT.me=false;if(MNT.on&&SESSION)try{MNT.me=!!(await api('rpc/maint_ok',{method:'POST',body:'{}'}));}catch(e){}  // 084：有貢獻嘅人（maint_allow）照入得
+  maintApply();}
+function maintApply(){if(!SESSION)MNT.me=false;const lock=!!(CLOUD&&MNT.on&&!ADMIN&&!MNT.me);document.documentElement.classList.toggle('mnt',lock);try{localStorage.setItem('b8-maint',lock?'1':'0');}catch(e){}
   if(!CLOUD)return;$('mntMsg2').textContent=MNT.msg||'';
   const lg=$('mntLogin');if(lg&&lock&&lg.dataset.k!==(SESSION?'s':'g')){lg.dataset.k=SESSION?'s':'g';
-    lg.innerHTML=SESSION?`<p class="hint">你已登入 ${esc(SESSION.user.email||SESSION.user.name||'')}，維修期間只有管理員用到。</p><button type="button" data-mntout>登出</button>`
-      :`<details><summary>管理員登入</summary>${[['google','G','#4285f4','Google'],['discord','D','#5865f2','Discord']].map(([pv,ic,col,nm])=>`<a class="gbtn" href="${CLOUD.url}/auth/v1/authorize?provider=${pv}&redirect_to=${encodeURIComponent(location.origin+location.pathname)}"><b style="color:${col}">${ic}</b> 用 ${nm} 登入</a>`).join('')}<form id="mntF"><input type="email" id="mntEm" required placeholder="電郵" autocomplete="email" aria-label="電郵"><input type="password" id="mntPw" required placeholder="密碼" autocomplete="current-password" aria-label="密碼"><button type="submit">登入</button></form><p class="mntmsg" id="mntLm"></p></details>`;}
+    lg.innerHTML=SESSION?`<p class="hint">你已登入 ${esc(SESSION.user.email||SESSION.user.name||'')}，維修期間只有管理員同有貢獻嘅師兄師姐用到。</p><button type="button" data-mntout>登出</button>`
+      :`<details><summary>登入</summary>${[['google','G','#4285f4','Google'],['discord','D','#5865f2','Discord']].map(([pv,ic,col,nm])=>`<a class="gbtn" href="${CLOUD.url}/auth/v1/authorize?provider=${pv}&redirect_to=${encodeURIComponent(location.origin+location.pathname)}"><b style="color:${col}">${ic}</b> 用 ${nm} 登入</a>`).join('')}<form id="mntF"><input type="email" id="mntEm" required placeholder="電郵" autocomplete="email" aria-label="電郵"><input type="password" id="mntPw" required placeholder="密碼" autocomplete="current-password" aria-label="密碼"><button type="submit">登入</button></form><p class="mntmsg" id="mntLm"></p></details>`;}
   let b=$('mntBar');if(!b){b=document.createElement('div');b.id='mntBar';document.body.prepend(b);}b.hidden=!(ADMIN&&MNT.on);
   if(ADMIN&&MNT.on)b.innerHTML='🛠 維修模式開緊：其他人只見到「網站暫停服務」，乜都讀唔到 <button type="button" data-mnt="0">重開網站</button>';
   const w=$('cvWrap');if(w&&ADMIN&&MNT.ok){let a=$('mntAdm');if(!a){a=document.createElement('p');a.id='mntAdm';w.appendChild(a);}
-    a.innerHTML=MNT.on?'🛠 維修模式：<b>開緊</b> <button type="button" data-mnt="0">重開網站</button>':'🛠 維修模式：閂咗 <button type="button" data-mnt="1">開維修模式（只有管理員用到）</button>';}}
-document.addEventListener('click',async e=>{const t=e.target.closest('[data-mnt],[data-mntout]');if(!t)return;
+    a.innerHTML=(MNT.on?'🛠 維修模式：<b>開緊</b> <button type="button" data-mnt="0">重開網站</button>':'🛠 維修模式：閂咗 <button type="button" data-mnt="1">開維修模式（只有管理員同名單上嘅人用到）</button>')+maintAlHtml();if(!MNT.al)maintAlLoad();}}
+// 維修期間可入名單（084 maint_allow）：管理員加／刪
+async function maintAlLoad(){MNT.al=[];try{MNT.al=await api('maint_allow?select=user_id,note,added_at&order=added_at')||[];}catch(e){}maintApply();}
+function maintAlHtml(){const al=MNT.al||[],us=(TU.rows||[]),nm=id=>{const u=us.find(x=>x.id===id);return u?(u.name||u.email||''):'';};
+  return `<details class="mntal"><summary>維修期間可入名單（${al.length} 人；管理員一定入到）</summary><ul>${al.map(r=>`<li>${esc(nm(r.user_id)||r.user_id.slice(0,8))} <span class="hint">${esc(r.note||'')}</span> <button type="button" class="lnk" data-mntdel="${r.user_id}" aria-label="移除">✕</button></li>`).join('')}</ul>`
+    +(us.length?`<select id="mntAddU" aria-label="揀用戶"><option value="">揀用戶加入…</option>${us.filter(u=>!u.admin&&!al.some(r=>r.user_id===u.id)).map(u=>`<option value="${u.id}">${esc((u.name||'')+' '+(u.email||''))}</option>`).join('')}</select> <button type="button" data-mntadd>加入</button>`:'<span class="hint">（開審計頁載入用戶名單之後先加到人）</span>')+'</details>';}
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-mnt],[data-mntout],[data-mntdel],[data-mntadd]');if(!t)return;
+  if(t.dataset.mntdel){if(!confirm('喺名單移除？'))return;try{await api('maint_allow?user_id=eq.'+t.dataset.mntdel,{method:'DELETE'});}catch(x){alert(x.message);}maintAlLoad();return;}
+  if(t.hasAttribute('data-mntadd')){const id=$('mntAddU')&&$('mntAddU').value;if(!id)return;try{await api('maint_allow',{method:'POST',body:JSON.stringify({user_id:id,note:'管理員加'})});}catch(x){alert(x.message);}maintAlLoad();return;}
   if(t.hasAttribute('data-mntout')){saveSess(null);ADMIN=false;TIER='';$('mntLogin').dataset.k='x';maintApply();renderAuth();return;}
   const on=t.dataset.mnt==='1';if(!confirm(on?'開維修模式？其他人會即刻乜都睇唔到。':'重開網站？所有人即刻用返。'))return;
   try{const r=await api('site_maint?id=eq.1',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({on_:on,updated_at:new Date().toISOString()})});if(!Array.isArray(r)||!r.length)throw new Error('冇權限');MNT.on=on;maintApply();}catch(x){alert('改唔到：'+x.message);}});
 document.addEventListener('submit',async e=>{if(e.target.id!=='mntF')return;e.preventDefault();const m=$('mntLm');m.textContent='登入緊…';
-  try{const j=await auth('token?grant_type=password',{email:$('mntEm').value.trim(),password:$('mntPw').value});saveSess(sessFrom(j));await checkAdmin();$('mntLogin').dataset.k='x';maintApply();renderAuth();if(ADMIN)reloadCases();m.textContent='';}catch(x){m.textContent='登入唔到：'+x.message;}});
+  try{const j=await auth('token?grant_type=password',{email:$('mntEm').value.trim(),password:$('mntPw').value});saveSess(sessFrom(j));await checkAdmin();$('mntLogin').dataset.k='x';await maintLoad();renderAuth();if(ADMIN||MNT.me){track('visit');reloadCases();}m.textContent='';}catch(x){m.textContent='登入唔到：'+x.message;}});
 (async()=>{
   if(CLOUD){
     // 撳完確認電郵條 link 返嚟，網址會帶住登入資料
@@ -5392,7 +5401,7 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='mntF')return;e.pr
     else if(h.get('error_description')){setTimeout(()=>{$('caseMsg').textContent='登入失敗：'+h.get('error_description');},500);history.replaceState(null,'',location.pathname+location.search);SESSION=loadSess();}
     else SESSION=loadSess();
     await Promise.all([checkAdmin(),maintLoad()]);maintApply();
-    if(MNT.on&&!ADMIN)return;  // 維修中：唔記錄、唔載命例
+    if(MNT.on&&!ADMIN&&!MNT.me)return;  // 維修中：唔記錄、唔載命例
     track('visit');
     // 經分享連結打開（網址有出生資料）：開網嗰個盤都記低（等登入資料載入咗先記，先知係邊個）
     if(INIT_Q&&LAST_V)trackChart(LAST_V,true);
