@@ -4531,7 +4531,7 @@ const GATE_RULES=`<details class="gtrule" open><summary><b>點解要考？規則
 <tr><td><b>登堂</b>（60%）</td><td>元運柱天干（地支自己揀）、上月／下月流月、招殺星、要做功／做到功</td></tr>
 <tr><td><b>入室</b>（75%）</td><td>最強五行、進氣、元神斷滅推論、箭咀力度、計法說明、命例數據庫分析</td></tr>
 </tbody></table>
-<ul><li>每次喺隱姓先生課堂題庫隨機抽 30 題，30 日內抽過嘅唔會再出。</li><li>限時 45 分鐘；考完只講總分，唔畀答案，亦唔講邊題錯。</li><li>每星期可以考 2 次，星期一 00:00（香港時間）重置。</li><li>取最高分，考差咗唔會跌級。</li><li>小測驗做過 50 題或以上，用佢嘅總答啱率，同解鎖測驗取高嗰個。</li><li>12月5日之前已經支持嘅支持者一開始就係 60%（因為佢哋喺呢個規則之前已經支持），之後嘅支持者 40%；想再高要考。</li><li>管理員可以調整任何人嘅級數（例如收返亂用嘅人權限）。</li></ul></details>`;
+<ul><li>每次喺隱姓先生課堂題庫隨機抽 30 題，30 日內抽過嘅唔會再出。</li><li>限時 45 分鐘；考完只講總分，唔畀答案，亦唔講邊題錯。</li><li>每星期可以考 2 次，星期一 00:00（香港時間）重置。</li><li>取最高分，考差咗唔會跌級（小測驗都一樣，一律唔跌級）。</li><li>小測驗做過 50 題或以上，用佢嘅總答啱率，同解鎖測驗取高嗰個；之後繼續做小測驗，分數都會計入升級，去過嘅最高級數唔會跌。</li><li>12月5日之前已經支持嘅支持者一開始就係 60%（因為佢哋喺呢個規則之前已經支持），之後嘅支持者 40%；想再高要考。</li><li>管理員可以調整任何人嘅級數（例如收返亂用嘅人權限）。</li></ul></details>`;
 const hkT=t=>new Date(t).toLocaleString('zh-HK',{timeZone:'Asia/Hong_Kong',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
 function gtShuf(id,tid){const k=tid+id;if(GT.ord[k])return GT.ord[k];let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))>>>0;const o=[0,1,2,3];for(let i=3;i>0;i--){h=(h*1103515245+12345)>>>0;const j=h%(i+1);[o[i],o[j]]=[o[j],o[i]];}return GT.ord[k]=o;}
 async function gateDraw(){const box=$('np-gate');if(!box)return;clearInterval(GT.timer);
