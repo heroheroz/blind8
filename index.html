@@ -4498,10 +4498,13 @@ function yzPick(col){return '';}  // 元運地支改咗喺顯示選項揀（站�
 // 元運地支下拉選單（站長 12-04）：放喺顯示選項，預設留空＝唔用元運地支；選項係同天干陰陽配得上嘅 6 個地支
 function yzOpts(cols){if(YZ_AUTO()||!VIEW.yuan)return '';const L=cols.filter(c=>c.yuan&&c.yIdx!=null);if(!L.length)return '';
   return L.map(c=>{const idx=c.yIdx,g=GAN[idx%10],cur=c.yzMan?c.gz[1]:'';return `<label class="chk" title="元運天干係${g}，地支由你自己揀；留空就唔用元運地支（只計天干）">${esc(c.h)}地支（${g}）<select data-yz="${idx}" aria-label="揀${esc(c.h)}地支"><option value=""></option>${[...ZHI].filter((z,i)=>i%2===idx%2).map(z=>`<option value="${z}"${cur===z?' selected':''}>${z}</option>`).join('')}</select></label>`;}).join('');}
-document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-yz]');if(!s)return;if(s.value)YZ[s.dataset.yz]=s.value;else delete YZ[s.dataset.yz];try{localStorage.setItem('b8-yz',JSON.stringify(YZ));}catch(x){}if(S&&S.dys)render();});
+document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-yz]');if(!s)return;if(s.value)YZ[s.dataset.yz]=s.value;else delete YZ[s.dataset.yz];try{localStorage.setItem('b8-yz',JSON.stringify(YZ));}catch(x){}yzPut();if(S&&S.dys)render();});
 async function gateLoad(){GATE=null;LV=CLOUD?0:100;if(!CLOUD)return;if(ADMIN)LV=100;
   try{GATE=await api('rpc/gate_my',{method:'POST',body:'{}'});if(GATE&&typeof GATE.lv==='number')LV=GATE.lv;}catch(e){}
-  if(!SESSION)LV=0;}
+  if(!SESSION)LV=0;else yzSync();}
+// 元運地支跟帳戶記（站長 12-04）：帳戶有就用帳戶嘅；帳戶未有就將呢部機揀過嘅上載
+function yzSync(){const sv=GATE&&GATE.yz;if(sv&&typeof sv==='object'){const was=JSON.stringify(YZ);YZ={...sv};try{localStorage.setItem('b8-yz',JSON.stringify(YZ));}catch(x){}if(was!==JSON.stringify(YZ)&&S&&S.dys)render();}else if(Object.keys(YZ).length)yzPut();}
+function yzPut(){if(CLOUD&&SESSION)api('rpc/yz_set',{method:'POST',body:JSON.stringify({p:YZ})}).catch(()=>{});}
 // 鎖住嘅內容（摘要、口訣、秘訣、計法說明、夏仲奇）：夠級數先由伺服器攞
 const GTX={};
 async function gateFill(){if(!CLOUD){document.querySelectorAll('[data-gate]').forEach(el=>{const p=el.querySelector('.gtw');if(p)p.textContent='離線版冇呢部分。';});return;}
