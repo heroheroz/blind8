@@ -4563,7 +4563,7 @@ const GATE_RULES=`<details class="gtrule" open><summary><b>點解要考？規則
 <tr><td><b>入室</b>（75%）</td><td>最強五行、進退氣（上年／下年流年、上月／下月流月）、元神斷滅推論、箭咀力度、計法說明、命例數據庫分析</td></tr>
 </tbody></table>
 <p class="hint">未夠級數嘅選項會灰咗，旁邊寫住 🔒入門／🔒登堂／🔒入室，即係要去到嗰級先開。</p>
-<ul><li>每次喺隱姓先生課堂題庫隨機抽 30 題，30 日內抽過嘅唔會再出。</li><li>限時 45 分鐘；考完只講總分，唔畀答案，亦唔講邊題錯。</li><li>每星期只可以考 1 次，唔可以即刻重考；星期一 00:00（香港時間）重置。</li><li>取最高分，考差咗唔會跌級（小測驗都一樣，一律唔跌級）。</li><li>小測驗計分題做過 40 題或以上（用咗錦囊嘅唔計），用佢嘅總答啱率，同解鎖測驗取高嗰個；之後繼續做小測驗，分數都會計入升級，去過嘅最高級數唔會跌。</li><li>12月5日之前已經支持嘅支持者一開始就係 60%（因為佢哋喺呢個規則之前已經支持），之後嘅支持者 40%；想再高要考。</li><li>管理員可以調整任何人嘅級數（例如收返亂用嘅人權限）。</li></ul></details>`;
+<ul><li>每次喺隱姓先生課堂題庫隨機抽 30 題，30 日內抽過嘅唔會再出。</li><li>限時 45 分鐘；考完只講總分，唔畀答案，亦唔講邊題錯。</li><li>每星期可以考 2 次，星期一 00:00（香港時間）重置。</li><li>取最高分，考差咗唔會跌級（小測驗都一樣，一律唔跌級）。</li><li>小測驗計分題做過 40 題或以上（用咗錦囊嘅唔計），用佢嘅總答啱率，同解鎖測驗取高嗰個；之後繼續做小測驗，分數都會計入升級，去過嘅最高級數唔會跌。</li><li>12月5日之前已經支持嘅支持者一開始就係 60%（因為佢哋喺呢個規則之前已經支持），之後嘅支持者 40%；想再高要考。</li><li>管理員可以調整任何人嘅級數（例如收返亂用嘅人權限）。</li></ul></details>`;
 const hkT=t=>new Date(t).toLocaleString('zh-HK',{timeZone:'Asia/Hong_Kong',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
 function gtShuf(id,tid){const k=tid+id;if(GT.ord[k])return GT.ord[k];let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))>>>0;const o=[0,1,2,3];for(let i=3;i>0;i--){h=(h*1103515245+12345)>>>0;const j=h%(i+1);[o[i],o[j]]=[o[j],o[i]];}return GT.ord[k]=o;}
 async function gateDraw(){const box=$('np-gate');if(!box)return;clearInterval(GT.timer);
@@ -4583,7 +4583,7 @@ async function gateDraw(){const box=$('np-gate');if(!box)return;clearInterval(GT
   const src=[];if(g.admin)src.push('管理員');if(g.ovr!=null)src.push(`管理員定咗 ${g.ovr}%`);if(g.pct)src.push(`解鎖測驗最高 ${g.pct}%`);if(g.quiz!=null)src.push(`小測驗總答啱率 ${g.quiz}%`);if(g.sup)src.push('支持者');
   const res=GT.res?`<div class="gtres"><b>今次 ${GT.res.correct}／${GT.res.total}（${GT.res.pct}%）</b>　${GT.res.lvUp?'🎉 升咗級！':''}</div>`:'';
   const nx=g.lv<40?40:g.lv<60?60:g.lv<75?75:0,nxt=nx?`<div>下一級：<b>${lvName(nx)}</b>，解鎖測驗要 ${nx}%（${g.n||30} 題答啱 ${Math.ceil((g.n||30)*nx/100)} 題）</div>`:'<div class="hint">已經係最高級。</div>';
-  const why=g.young?`開戶滿 7 日先考得（${hkT(g.young)} 之後）。`:g.left<=0?`今個星期已經考咗（每星期 ${g.per_week} 次），${hkT(g.next)} 重置。`:'';
+  const why=g.young?`開戶滿 7 日先考得（${hkT(g.young)} 之後）。`:g.left<=0?`今個星期 ${g.per_week} 次已經用晒，${hkT(g.next)} 重置。`:'';
   box.innerHTML=`${res}<div class="gtme"><div>你而家嘅級數：<b class="lvtag lv${Math.min(g.lv,75)}">${g.lv>=100?'管理員（全部開晒）':lvFull(g.lv)}</b></div><div class="hint">${src.length?'計法：'+src.join('、')+'（取最高）':'未有分數'}</div>${g.lv<100?nxt:''}
     ${g.last?`<div class="hint">上次：${g.last.correct}／${g.last.total}（${hkT(g.last.done)}）</div>`:''}
     <p>${why?`<span class="hint">${why}</span>`:`<button type="button" class="pri" data-gtstart ${GT.busy?'disabled':''}>開始解鎖測驗（${g.n} 題，限時 ${g.mins} 分鐘）</button> <span class="hint">今個星期仲有 ${g.left} 次</span>`}</p></div>${GATE_RULES}`;}
@@ -5056,7 +5056,7 @@ const shortName=n=>{const m=/^([A-Za-z]{3,})\s+[A-Za-z.'-]+$/.exec(n||'');return
 function caseItem(r){const t=r.title==null?'師兄':r.title,n0=shortName(r.name),nm=n0?`<b>${esc(n0+(/師[兄姐]$/.test(n0)?'':t))}</b>`:'一位'+(t||'有心人');
   return `<span class="supi">📚 感謝 ${nm} 加咗${r.last_case?`命例「${esc(r.last_case)}」${r.n>1?`等 ${r.n} 個`:''}`:` ${r.n} 個命例`}，多謝支持</span><span class="supsep">✦</span>`;}
 // 走馬燈最前面：最新改動（主人 11月14日）。每次上線改呢行：[日期, 好短嘅描述]；出 7 日，撳落去開更新日誌
-const PROMO='🎯 小測驗已經上線，歡迎大家挑戰！',NEWS=['2026-12-05','🔓 解鎖測驗改做每星期考 1 次（星期一重置）；每份 12 淺 12 中 6 深'];  // 走馬燈最前面：固定一句（撳去測驗）＋一句好短嘅最新改動（7 日，撳去更新日誌）（主人 11月14日）
+const PROMO='🎯 小測驗已經上線，歡迎大家挑戰！',NEWS=['2026-12-05','🔓 解鎖測驗改良：每份 12 淺 12 中 6 深、題目答案長短重新平衡；未開放嘅功能有 🔒 標示'];  // 走馬燈最前面：固定一句（撳去測驗）＋一句好短嘅最新改動（7 日，撳去更新日誌）（主人 11月14日）
 function supShow(rows,cs,qz,qr,qc,bt,br,gb,gm1){window.supRe=()=>supShow(rows,cs,qz,qr,qc,bt,br,gb,gm1);cs=cs||[];qz=Array.isArray(qz)?qz:[];qr=Array.isArray(qr)?qr:[];bt=Array.isArray(bt)?bt:[];br=Array.isArray(br)?br:[];const b=$('supTk');if(!b)return;let x=null;try{x=JSON.parse(localStorage.getItem('b8-suptk-x')||'null');}catch(e){}
   const last=rows.reduce((m,r)=>(r.approved_at||'')>m?r.approved_at:m,NEWS[0]);// 走馬燈最前（主人 11月15日）：小測驗同基本功通知 → 最新一條更新日誌（自動攞，唔使手改）→ 留言版最新一條留言 → 鳴謝→ 測驗推廣 → 其他
   const gbA=Array.isArray(gb)?gb:[],cut=(t,n)=>{t=String(t||'').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n)+'…':t;},gm=Array.isArray(gm1)?gm1[0]:null,gl=gbA[0],gnm=(n,t)=>qzName({name:n||'有心人',title:t}),gbLine=gm?`<span class="supi"><button type="button" class="lnk" data-newsopen="gb" style="font:inherit;color:inherit" title="撳呢度去留言版">💬 ${chFor(gm.author)}<b>${esc(gnm(gm.name,gm.title))}</b>${gm.to_name?` 回覆 ${chFor(gm.to_author)}<b>${esc(gnm(gm.to_name,gm.to_title))}</b>`:''}：${esc(cut(gm.body,60))}</button></span><span class="supsep">✦</span>`:'',logLine=gl?`<span class="supi"><button type="button" class="lnk" data-newsopen="cl" style="font:inherit;color:inherit" title="撳呢度去更新日誌">🆕 ${esc(cut(gl.body,70))}</button></span><span class="supsep">✦</span>`:'';
