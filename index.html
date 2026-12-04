@@ -805,7 +805,7 @@ body:not(.lv75) .chart .act,body:not(.lv75) .chart .dn,body:not(.lv75) .chart .a
   <div class="auwrap"><table class="audit"><thead><tr><th>時間</th><th>用戶</th><th>動作</th><th>出生資料</th><th></th></tr></thead><tbody id="usList"></tbody></table></div>
   <div class="gbpager" id="usPager"></div>
   <div id="supAdm"></div>
-  <h2>用戶等級 <span class="hint">（只有管理員睇到；進階用戶同高級用戶免費開招感殺星；最強五行暫時所有人都睇到）</span></h2>
+  <h2>用戶 <span class="hint">（只有管理員睇到；舊嘅進階／高級用戶等級 12月4日起取消，改用下面嘅解鎖級數：旁聽、入門、登堂、入室）</span></h2>
   <div class="auf"><input id="tuQ" type="search" placeholder="搵用戶名或電郵" aria-label="用戶"><select id="tuN" aria-label="每頁幾多個"><option value="6" selected>每頁 6 個</option><option value="10">每頁 10 個</option><option value="20">每頁 20 個</option><option value="30">每頁 30 個</option><option value="50">每頁 50 個</option><option value="100">每頁 100 個</option><option value="0">全部</option></select></div>
   <p class="tustats" id="tuStats"></p>
   <p class="hint" id="tuMsg"></p>
@@ -4146,7 +4146,7 @@ async function checkAdmin(){ADMIN=false;TIER='';if(CLOUD&&SESSION){try{ADMIN=(aw
   // 用戶等級（supabase/007_tiers.sql）：進階用戶 advance、高級用戶 premium；未設定就係普通用戶
   try{const r=await api('user_tiers?select=tier&user_id=eq.'+SESSION.user.id);TIER=(r[0]&&r[0].tier)||'';}catch(e){}}await gateLoad();}
 const TIER_N={advance:'進階用戶',premium:'高級用戶'};
-const tierTag=()=>ADMIN?'<b class="adm">管理員</b>':CLOUD&&SESSION?`<span class="lvtag lv${Math.min(LV,75)}" data-gatego role="button" tabindex="0" title="解鎖級數（撳入去睇）">${LV?'🔓 '+LV+'%':'🔒 未解鎖'}</span>`:'';
+const tierTag=()=>ADMIN?'<b class="adm">管理員</b>':CLOUD&&SESSION?`<span class="lvtag lv${Math.min(LV,75)}" data-gatego role="button" tabindex="0" title="解鎖級數（撳入去睇）">${LV?'🔓 '+lvName(LV):'🔒 旁聽'}</span>`:'';
 const me=()=>CLOUD?(SESSION&&SESSION.user.id):localVoter;
 const myName=()=>CLOUD?(SESSION&&(SESSION.user.name||SESSION.user.email))||'':'我';
 // 權限：本機模式乜都做得；雲端模式要登入先加得，自己加嘅自己改同刪，管理員改同刪任何命例
@@ -4410,7 +4410,7 @@ function drawTiers(){const q=($('tuQ').value||'').trim().toLowerCase(),d=t=>t?ne
   const rows=TU.rows.filter(u=>!q||(u.name||'').toLowerCase().includes(q)||(u.email||'').toLowerCase().includes(q));
   const pn=TU.n||1e9,np=Math.max(1,Math.ceil(rows.length/pn));TU.p=Math.min(Math.max(0,TU.p),np-1);
   $('tuPager').innerHTML=pagerHtml(TU.p+1,np,'tupage');
-  $('tuList').innerHTML=rows.slice(TU.p*pn,(TU.p+1)*pn).map(u=>`<tr><td>${esc(u.name||'')}<br><span class="hint">${esc(u.email||'')}</span></td><td>${(p=>p?`<b>${p.points}</b>`:'—')((PT.rows||[]).find(x=>x.user_id===u.id))}</td><td>${TU.nc?TU.nc[u.id]||0:'—'}</td><td>${d(u.created_at)}</td><td>${d(u.last_sign_in_at)}</td><td>${u.admin?'<b class="adm">管理員</b>':`<select data-tier="${u.id}" aria-label="等級"><option value="">普通用戶</option><option value="advance"${u.tier==='advance'?' selected':''}>進階用戶</option><option value="premium"${u.tier==='premium'?' selected':''}>高級用戶</option></select>`}</td></tr>`).join('')||'<tr><td colspan="6" class="hint">冇用戶</td></tr>';}
+  $('tuList').innerHTML=rows.slice(TU.p*pn,(TU.p+1)*pn).map(u=>`<tr><td>${esc(u.name||'')}<br><span class="hint">${esc(u.email||'')}</span></td><td>${(p=>p?`<b>${p.points}</b>`:'—')((PT.rows||[]).find(x=>x.user_id===u.id))}</td><td>${TU.nc?TU.nc[u.id]||0:'—'}</td><td>${d(u.created_at)}</td><td>${d(u.last_sign_in_at)}</td><td>${u.admin?'<b class="adm">管理員</b>':'<span class="hint">睇下面「解鎖級數」</span>'}</td></tr>`).join('')||'<tr><td colspan="6" class="hint">冇用戶</td></tr>';}
 async function setTier(id,tier){const msg=$('tuMsg');
   try{if(tier)await api('user_tiers?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify({user_id:id,tier,updated_at:new Date().toISOString()})});
     else await api('user_tiers?user_id=eq.'+id,{method:'DELETE'});
@@ -4479,6 +4479,7 @@ $('audit').addEventListener('click',e=>{const b=e.target.closest('[data-aupage],
 // ===== 按測驗分數開放功能（主人 2026-12-04；supabase/086_score_gate.sql）=====
 // 級數 LV：0／40／60／80，管理員 100；本機模式乜都開。分數來源（伺服器 lv_of 計，用家改唔到）：解鎖測驗、小測驗（30 題或以上）、支持者 40
 let LV=CLOUD?0:100,GATE=null;
+const LVNM={0:'旁聽',40:'入門',60:'登堂',75:'入室',100:'管理員'},lvName=n=>LVNM[n]||LVNM[0],lvFull=n=>n>=100?'管理員':n?`${LVNM[n]}（${n}%）`:'旁聽';  // 級數名（主人 12-04）
 const LV_TAB={song:0,jbg:0,bf:0,gate:0,lsum:40,ltxt:40,lqa:40,tsum:40,ttxt:40,quiz:40,bm:40,xzq:40,sifu:40,mj:40,kj:40,calc:75,an:75};
 // 命盤選項：未夠級數就逼住用 [級數, 值]；用家自己嘅設定記喺 LV_HELD，夠級數就還返
 const LV_VIEW={virt:[40,false],natL:[40,false],dynZg:[40,false],dyn:[40,false],cInfo:[40,false],noMidL:[40,true],zgMerge:[40,false],lianSplit:[40,false],
@@ -4508,13 +4509,13 @@ async function gateFill(){if(!CLOUD){document.querySelectorAll('[data-gate]').fo
     (r||[]).forEach(x=>{GTX[x.k]=1;const el=document.querySelector(`[data-gate="${x.k}"]`);if(el)el.innerHTML=x.body;});
     if(r&&r.some(x=>x.k==='pane:calc')){rsrcDraw();const li=document.getElementById('r-s1');if(li)li.hidden=!can.sw();const lw=document.getElementById('r-wk');if(lw)lw.hidden=!ADMIN;}
   }catch(e){}}
-const gateMsg=n=>`🔒 呢部分要解鎖測驗 ${n}% 或以上先睇到。<button type="button" class="lnk" data-gatego>去解鎖測驗</button>`;
+const gateMsg=n=>`🔒 呢部分要「${lvName(n)}」級（解鎖測驗 ${n}% 或以上）先睇到。<button type="button" class="lnk" data-gatego>去解鎖測驗</button>`;
 // 課堂內容由資料庫攞（要 40%）
-async function gateLesson(k){const r=await api('rpc/gate_get',{method:'POST',body:JSON.stringify({p_keys:[k]})});if(!r||!r[0])throw new Error(LV<40?'🔒 課堂內容要解鎖測驗 40% 先睇到':'讀唔到呢一課');return JSON.parse(r[0].body);}
+async function gateLesson(k){const r=await api('rpc/gate_get',{method:'POST',body:JSON.stringify({p_keys:[k]})});if(!r||!r[0])throw new Error(LV<40?'🔒 課堂內容要「入門」級（解鎖測驗 40%）先睇到':'讀唔到呢一課');return JSON.parse(r[0].body);}
 function lvApply(){const b=document.body;b.classList.toggle('lvin',lvOk(1));[40,60,75].forEach(n=>b.classList.toggle('lv'+n,lvOk(n)));b.classList.toggle('lvadm',!CLOUD||ADMIN);
   document.querySelectorAll('input[name=ntab]').forEach(i=>{const n=LV_TAB[i.value]??0,l=i.closest('label');if(l)l.style.display=lvOk(n)?'':'none';});
   const cur=document.querySelector('input[name=ntab]:checked');if(cur&&!lvOk(LV_TAB[cur.value]??0)){const g=document.querySelector('input[name=ntab][value=gate]');if(g){g.checked=true;g.dispatchEvent(new Event('change',{bubbles:true}));}}
-  const m=$('lvMe');if(m)m.innerHTML=CLOUD&&SESSION?`<span class="lvtag lv${Math.min(LV,75)}" data-gatego role="button" tabindex="0" title="解鎖級數">${LV>=100?'🔓 全部':LV?'🔓 '+LV+'%':'🔒 未解鎖'}</span>`:'';
+  const m=$('lvMe');if(m)m.innerHTML=CLOUD&&SESSION?`<span class="lvtag lv${Math.min(LV,75)}" data-gatego role="button" tabindex="0" title="解鎖級數">${LV>=100?'🔓 全部':LV?'🔓 '+lvName(LV):'🔒 旁聽'}</span>`:'';
   gateFill();if($('np-gate')&&document.querySelector('input[name=ntab][value=gate]:checked'))gateDraw();}
 function gateOpen(){const r=document.querySelector('input[name=ntab][value=gate]');if(!r)return;if(isMob())mTab('learn');const n=r.closest('section');if(n)n.classList.remove('folded');r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}));const b=$('np-gate');if(b)b.scrollIntoView({block:'start'});}
 document.addEventListener('click',e=>{if(e.target.closest('[data-gatego]'))gateOpen();});
@@ -4524,12 +4525,12 @@ const GT={busy:false,res:null,ord:{},timer:0};
 const GATE_RULES=`<details class="gtrule" open><summary><b>點解要考？規則係點？</b></summary>
 <p>老師嘅學問要畀有心學嘅人用，所以進階功能要考試解鎖。唔收錢，考到就開。</p>
 <table class="antab"><thead><tr><th>級數</th><th>開放功能</th></tr></thead><tbody>
-<tr><td>未登入／未夠 40%</td><td>排盤（四柱、大運流年流月流日、十神；登入咗再加三桓命宮柱）、軌道圖、八字基本功、基本功練習、隱師歌曲庫、課堂 YouTube 連結</td></tr>
-<tr><td><b>40%</b></td><td>命例、課堂總結同文字稿、答問、通明師兄課堂、夏仲奇遺例集、摘要、秘訣、口訣、小測驗、八字盲測、招感字同招感線、合沖粘連線同字旁標籤</td></tr>
-<tr><td><b>60%</b></td><td>元運柱天干（地支自己揀）、上月／下月流月、招殺星、要做功／做到功</td></tr>
-<tr><td><b>75%</b></td><td>最強五行、進氣、元神斷滅推論、箭咀力度、計法說明、命例數據庫分析</td></tr>
+<tr><td><b>旁聽</b>（未登入／未夠 40%）</td><td>排盤（四柱、大運流年流月流日、十神；登入咗再加三桓命宮柱）、軌道圖、八字基本功、基本功練習、隱師歌曲庫、課堂 YouTube 連結</td></tr>
+<tr><td><b>入門</b>（40%）</td><td>命例、課堂總結同文字稿、答問、通明師兄課堂、夏仲奇遺例集、摘要、秘訣、口訣、小測驗、八字盲測、招感字同招感線、合沖粘連線同字旁標籤</td></tr>
+<tr><td><b>登堂</b>（60%）</td><td>元運柱天干（地支自己揀）、上月／下月流月、招殺星、要做功／做到功</td></tr>
+<tr><td><b>入室</b>（75%）</td><td>最強五行、進氣、元神斷滅推論、箭咀力度、計法說明、命例數據庫分析</td></tr>
 </tbody></table>
-<ul><li>每次喺隱姓先生課堂題庫隨機抽 30 題，30 日內抽過嘅唔會再出。</li><li>限時 45 分鐘；考完只講總分，唔畀答案，亦唔講邊題錯。</li><li>每星期可以考 2 次，星期一 00:00（香港時間）重置。</li><li>取最高分，考差咗唔會跌級。</li><li>小測驗做過 30 題或以上，用佢嘅總答啱率，同解鎖測驗取高嗰個。</li><li>支持者一開始就係 40%，想再高要考。</li><li>管理員可以調整任何人嘅級數（例如收返亂用嘅人權限）。</li></ul></details>`;
+<ul><li>每次喺隱姓先生課堂題庫隨機抽 30 題，30 日內抽過嘅唔會再出。</li><li>限時 45 分鐘；考完只講總分，唔畀答案，亦唔講邊題錯。</li><li>每星期可以考 2 次，星期一 00:00（香港時間）重置。</li><li>取最高分，考差咗唔會跌級。</li><li>小測驗做過 30 題或以上，用佢嘅總答啱率，同解鎖測驗取高嗰個。</li><li>12月5日之前已經支持嘅支持者一開始就係 60%（因為佢哋喺呢個規則之前已經支持），之後嘅支持者 40%；想再高要考。</li><li>管理員可以調整任何人嘅級數（例如收返亂用嘅人權限）。</li></ul></details>`;
 const hkT=t=>new Date(t).toLocaleString('zh-HK',{timeZone:'Asia/Hong_Kong',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
 function gtShuf(id,tid){const k=tid+id;if(GT.ord[k])return GT.ord[k];let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))>>>0;const o=[0,1,2,3];for(let i=3;i>0;i--){h=(h*1103515245+12345)>>>0;const j=h%(i+1);[o[i],o[j]]=[o[j],o[i]];}return GT.ord[k]=o;}
 async function gateDraw(){const box=$('np-gate');if(!box)return;clearInterval(GT.timer);
@@ -4546,10 +4547,10 @@ async function gateDraw(){const box=$('np-gate');if(!box)return;clearInterval(GT
         return `<li class="qzcard gtq">${pil}<p class="qzq">${esc(x.q)}</p><div class="qzopts">${gtShuf(q.id,o.id).map(k=>`<label class="gtopt"><input type="radio" name="gt_${q.id}" value="${k}" data-gtq="${q.id}"${pk[q.id]===k?' checked':''}> ${esc(x.opts[k])}</label>`).join('')}</div></li>`;}).join('')}</ol>
       <p><button type="button" class="pri" data-gtsubmit>交卷</button> <span class="hint" id="gtMsg"></span></p>`;
     const end=Date.parse(o.ends),tick=()=>{const s=Math.max(0,Math.round((end-Date.now())/1000)),c=$('gtClock');if(c)c.textContent=`⏱ 剩返 ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;if(!s){clearInterval(GT.timer);gateSubmit();}};tick();GT.timer=setInterval(tick,1000);return;}
-  const src=[];if(g.admin)src.push('管理員');if(g.ovr!=null)src.push(`管理員定咗 ${g.ovr}%`);if(g.pct)src.push(`解鎖測驗最高 ${g.pct}%`);if(g.quiz!=null)src.push(`小測驗總答啱率 ${g.quiz}%`);if(g.sup)src.push('支持者（40%）');
+  const src=[];if(g.admin)src.push('管理員');if(g.ovr!=null)src.push(`管理員定咗 ${g.ovr}%`);if(g.pct)src.push(`解鎖測驗最高 ${g.pct}%`);if(g.quiz!=null)src.push(`小測驗總答啱率 ${g.quiz}%`);if(g.sup)src.push('支持者');
   const res=GT.res?`<div class="gtres"><b>今次 ${GT.res.correct}／${GT.res.total}（${GT.res.pct}%）</b>　${GT.res.lvUp?'🎉 升咗級！':''}</div>`:'';
   const why=g.young?`開戶滿 7 日先考得（${hkT(g.young)} 之後）。`:g.left<=0?`今個星期 ${g.per_week} 次已經用晒，${hkT(g.next)} 重置。`:'';
-  box.innerHTML=`${res}<div class="gtme"><div>你而家嘅級數：<b class="lvtag lv${Math.min(g.lv,75)}">${g.lv>=100?'全部開晒':g.lv?g.lv+'%':'未解鎖'}</b></div><div class="hint">${src.length?'計法：'+src.join('、')+'（取最高）':'未有分數'}</div>
+  box.innerHTML=`${res}<div class="gtme"><div>你而家嘅級數：<b class="lvtag lv${Math.min(g.lv,75)}">${g.lv>=100?'管理員（全部開晒）':lvFull(g.lv)}</b></div><div class="hint">${src.length?'計法：'+src.join('、')+'（取最高）':'未有分數'}</div>
     ${g.last?`<div class="hint">上次：${g.last.correct}／${g.last.total}（${hkT(g.last.done)}）</div>`:''}
     <p>${why?`<span class="hint">${why}</span>`:`<button type="button" class="pri" data-gtstart ${GT.busy?'disabled':''}>開始解鎖測驗（${g.n} 題，限時 ${g.mins} 分鐘）</button> <span class="hint">今個星期仲有 ${g.left} 次</span>`}</p></div>${GATE_RULES}`;}
 async function gateStart(){if(GT.busy)return;GT.busy=true;GT.res=null;try{const r=await api('rpc/gate_start',{method:'POST',body:'{}'});if(r){GATE=r;}}catch(e){}GT.busy=false;gateDraw();}
@@ -4563,7 +4564,7 @@ document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closes
 const GA={rows:null,q:''};
 async function gateAdmin(){const box=$('gaList');if(!box||!ADMIN)return;box.innerHTML='<p class="hint">載入緊…</p>';try{GA.rows=await api('rpc/gate_admin_list',{method:'POST',body:'{}'})||[];}catch(e){box.innerHTML='<p class="hint">攞唔到。</p>';return;}gaDraw();}
 function gaDraw(){const box=$('gaList');if(!box||!GA.rows)return;const q=GA.q.toLowerCase(),rows=GA.rows.filter(r=>!q||String(r.name||'').toLowerCase().includes(q)),c={};GA.rows.forEach(r=>c[r.lv]=(c[r.lv]||0)+1);
-  box.innerHTML=`<p class="hint">管理員 ${c[100]||0}｜75%：${c[75]||0}｜60%：${c[60]||0}｜40%：${c[40]||0}｜未解鎖：${c[0]||0}</p><div class="auwrap"><table class="audit"><thead><tr><th>用戶</th><th>級數</th><th>測驗</th><th>小測驗</th><th>支持者</th><th>手動定</th><th></th></tr></thead><tbody>${rows.slice(0,200).map(r=>`<tr><td>${esc(r.name||'')}</td><td><b>${r.lv>=100?'管理員':r.lv+'%'}</b></td><td>${r.pct!=null?r.pct+'%（'+r.tests+' 次）':'—'}</td><td>${r.quiz!=null?r.quiz+'%':'—'}</td><td>${r.sup?'✓':''}</td><td>${r.lv>=100?'':`<select data-gaset="${r.id}" aria-label="手動定級數"><option value=""${r.ovr==null?' selected':''}>自動</option>${[0,40,60,75].map(v=>`<option value="${v}"${r.ovr===v?' selected':''}>${v}%</option>`).join('')}</select>`}</td><td>${r.lv>=100?'':`<button type="button" class="lnk" data-garetake="${r.id}" title="畀佢今個星期再考">重考</button>`}</td></tr>`).join('')}</tbody></table></div>`;}
+  box.innerHTML=`<p class="hint">管理員 ${c[100]||0}｜入室：${c[75]||0}｜登堂：${c[60]||0}｜入門：${c[40]||0}｜旁聽：${c[0]||0}</p><div class="auwrap"><table class="audit"><thead><tr><th>用戶</th><th>級數</th><th>測驗</th><th>小測驗</th><th>支持者</th><th>手動定</th><th></th></tr></thead><tbody>${rows.slice(0,200).map(r=>`<tr><td>${esc(r.name||'')}</td><td><b>${lvFull(r.lv)}</b></td><td>${r.pct!=null?r.pct+'%（'+r.tests+' 次）':'—'}</td><td>${r.quiz!=null?r.quiz+'%':'—'}</td><td>${r.sup?'✓':''}</td><td>${r.lv>=100?'':`<select data-gaset="${r.id}" aria-label="手動定級數"><option value=""${r.ovr==null?' selected':''}>自動</option>${[0,40,60,75].map(v=>`<option value="${v}"${r.ovr===v?' selected':''}>${lvFull(v)}</option>`).join('')}</select>`}</td><td>${r.lv>=100?'':`<button type="button" class="lnk" data-garetake="${r.id}" title="畀佢今個星期再考">重考</button>`}</td></tr>`).join('')}</tbody></table></div>`;}
 document.addEventListener('change',async e=>{const s=e.target.closest&&e.target.closest('[data-gaset]');if(!s)return;s.disabled=true;try{await api('rpc/gate_admin_set',{method:'POST',body:JSON.stringify({p_uid:s.dataset.gaset,p_lv:s.value===''?null:+s.value})});}catch(x){}gateAdmin();});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-garetake]');if(b){b.disabled=true;try{await api('rpc/gate_admin_retake',{method:'POST',body:JSON.stringify({p_uid:b.dataset.garetake})});b.textContent='✓ 可以再考';}catch(x){}}else if(e.target.closest('[data-gaload]'))gateAdmin();});
 document.addEventListener('input',e=>{if(e.target.id==='gaQ'){GA.q=e.target.value.trim();gaDraw();}});
@@ -4638,7 +4639,7 @@ function renderCases(){
   $('casePager').innerHTML=per+(np>1?`<button type="button" class="lnk" data-cpage="${CP-1}" ${CP===1?'disabled':''}>‹ 上一頁</button>${Array.from({length:np},(_,i)=>i+1).filter(i=>i===1||i===np||Math.abs(i-CP)<=2).map((i,k,a)=>(k&&i-a[k-1]>1?'<span class="hint">…</span>':'')+`<button type="button" class="pg${i===CP?' on':''}" data-cpage="${i}" aria-current="${i===CP}">${i}</button>`).join('')}<button type="button" class="lnk" data-cpage="${CP+1}" ${CP===np?'disabled':''}>下一頁 ›</button>`:'');
   $('caseList').innerHTML=list.length?shown.map(c=>`<li class="case${CUR===c.id?' on':''}"><button type="button" class="cname" data-open="${c.id}"><b>${c.private?'<span class="lock" title="私人命例：淨係自己同管理員睇到">🔒</span>':''}${esc(c.name)}</b><span>${birthTxt(c.input)}</span>${c.notes?`<span class="cnote">${esc(c.notes.split('\n')[0])}</span>`:''}</button>${tagChips(c.tags)}${voteBtns(c)}</li>`).join('')
     :`<li class="hint">${CLOUD&&!SESSION?'🔒 登入先睇到命例。':CASES.length?'搵唔到。':'未有命例。'+(can.add()?'排好盤之後，喺上面打名再撳「儲存」。':'')}</li>`;
-  if(CLOUD&&SESSION&&!lvOk(40))$('caseList').insertAdjacentHTML('afterbegin','<li class="hint">🔒 其他人嘅公開命例要解鎖測驗 40% 先睇到；而家淨係見到自己嘅命例。<button type="button" class="lnk" data-gatego>去解鎖測驗</button></li>');
+  if(CLOUD&&SESSION&&!lvOk(40))$('caseList').insertAdjacentHTML('afterbegin','<li class="hint">🔒 其他人嘅公開命例要「入門」級（解鎖測驗 40%）先睇到；而家淨係見到自己嘅命例。<button type="button" class="lnk" data-gatego>去解鎖測驗</button></li>');
   showCase(CASES.find(c=>c.id===CUR));if(anOn())anDraw();
   renderSug();renderAuth();
 }
