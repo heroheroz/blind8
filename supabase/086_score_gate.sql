@@ -280,4 +280,18 @@ end $$;
 update public.gate_cfg set mins = 45, min_age_days = 0 where id = 1;
 -- 主人 12-04 18:24：限時 45 分鐘、唔使開戶滿 7 日
 update public.gate_cfg set mins = 45, min_age_days = 0 where id = 1;
+-- 主人 12-04 18:30：12月5日（香港）之前支持嘅支持者 60%，之後 40%
+create or replace function public.lv_of(uid uuid) returns int
+language plpgsql stable security definer set search_path to 'public' as $$
+declare o int; t int; q int; s int;
+begin
+  if uid is null then return 0; end if;
+  if exists (select 1 from admins where user_id = uid) then return 100; end if;
+  select ovr, pct into o, t from gate_level where user_id = uid;
+  if o is not null then return o; end if;
+  q := gate_quiz_pct(uid);
+  s := case when exists (select 1 from supporters where user_id = uid and status = 'approved' and created_at < '2026-12-04 16:00+00') then 60
+            when exists (select 1 from supporters where user_id = uid and status = 'approved') then 40 else 0 end;
+  return greatest(gate_lv(coalesce(t, 0)), gate_lv(coalesce(q, 0)), s);
+end $$;
 select '086 completed' as status;
