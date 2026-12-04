@@ -294,4 +294,6 @@ begin
             when exists (select 1 from supporters where user_id = uid and status = 'approved') then 40 else 0 end;
   return greatest(gate_lv(coalesce(t, 0)), gate_lv(coalesce(q, 0)), s);
 end $$;
+-- 主人 12-04 18:36：小測驗要做夠 50 題先計
+update public.gate_cfg set quiz_min = 50 where id = 1;
 select '086 completed' as status;
