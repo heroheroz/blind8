@@ -152,6 +152,7 @@ button.go{background:var(--accent);color:var(--paper);border:0;border-radius:6px
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .err{color:var(--bad);font-size:14px}
 a.kofi{display:inline-block;margin-left:4px;padding:0 8px;border:1px solid var(--accent);border-radius:999px;color:var(--accent);text-decoration:none;font-size:13px;white-space:nowrap}a.kofi:hover{background:var(--accent);color:var(--paper)}
+#pwDlg{border:0;border-radius:12px;padding:16px;width:min(360px,calc(100vw - 24px));background:var(--paper);color:var(--ink);box-shadow:0 10px 40px #0006}#pwDlg::backdrop{background:#0008}#pwDlg form{display:flex;flex-direction:column;gap:8px}#pwDlg input{font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}#pwDlg .row{display:flex;gap:8px;justify-content:flex-end;align-items:center}
 #kofiDlg{border:0;border-radius:12px;padding:0;width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 24px);background:var(--paper);color:var(--ink);box-shadow:0 10px 40px #0006}#kofiDlg::backdrop{background:#0008}
 /* 支持者走馬燈＋「我已支持」表格 */
 .suptk{display:flex;align-items:center;gap:6px;margin:6px 0 10px;padding:5px 8px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--sel) 55%,var(--paper));font-size:14px;overflow:hidden}
@@ -846,6 +847,7 @@ body.lvon:not(.lv75) .mnav [data-mtab-go=an] b::after,body.lvon:not(.lv75) .mnav
 <p class="hint" id="supHint">站長確認收到之後先會出街，同時加貢獻值同積分（每港幣 $1 = 1 分）。</p>
 <p id="supMsg" role="status"></p>
 </form></details></dialog>
+<dialog id="pwDlg" aria-label="設定新密碼"><form id="pwF"><b>🔑 設定新密碼</b><span class="hint" id="pwWho"></span><input type="password" id="pwNew" required minlength="6" placeholder="新密碼（最少 6 個字）" autocomplete="new-password" aria-label="新密碼"><input type="password" id="pwNew2" required minlength="6" placeholder="再輸入一次" autocomplete="new-password" aria-label="再輸入新密碼"><span class="hint" id="pwMsg" role="status"></span><span class="row"><button type="button" class="lnk" data-pwx>遲啲先</button><button type="submit" class="go sm">儲存</button></span></form></dialog>
 <footer class="madeby">Created by 隱姓師父天字第一號小粉絲 - 叉油雞飯多汁 <a class="kofi" href="https://ko-fi.com/heroheroz" target="_blank" rel="noopener">☕ 請飲咖啡</a></footer>
 </div>
 </div>
@@ -4646,7 +4648,7 @@ function renderAuth(){if(MNT)maintApply();calcVis();mytLoad();if(supLoad.s!==und
   // 手機版頂部左邊嘅登入狀態；未登入撳「登入」去命例頁嘅登入選項
   myChLoad();ma.innerHTML=SESSION?`<span class="who"><span data-mych="m">${myChTag(1)}</span>👤 <span data-mynm>${myNm(esc(SESSION.user.name||SESSION.user.email||''))}</span></span>${mytSel()}${tierTag()}<span data-pts>${ptTag()}</span><button type="button" data-logout>登出</button>`:`<button type="button" data-mlogin>登入</button><span class="hint">登入先可以加命例同投票</span>`;
   box.innerHTML=SESSION?`<span class="hint">已登入 <span data-mych>${myChTag(0)}</span><span data-mynm>${myNm(esc(SESSION.user.email||SESSION.user.name||''))}</span> ${mytSel()}${tierTag()?' · '+tierTag():''} <span data-pts>${ptTag()}</span></span> <button type="button" class="lnk" data-logout>登出</button>`
-    :`${[['google','G','#4285f4','Google'],['discord','D','#5865f2','Discord']].map(([pv,ic,col,nm])=>`<a class="gbtn" href="${CLOUD.url}/auth/v1/authorize?provider=${pv}&redirect_to=${encodeURIComponent(location.origin+location.pathname)}"><b style="color:${col}">${ic}</b> 用 ${nm} 登入</a>`).join('')}<p class="hint" style="text-align:center;margin:6px 0">或者用電郵</p><form id="loginF" class="cadd"><input type="email" id="lgEmail" required placeholder="電郵" autocomplete="email" aria-label="電郵"><input type="password" id="lgPass" required minlength="6" placeholder="密碼（最少 6 個字）" autocomplete="current-password" aria-label="密碼"><input type="text" id="lgName" maxlength="40" placeholder="顯示名稱（註冊時用，可留空）" aria-label="顯示名稱"><span class="row"><button type="submit" class="go sm">登入</button><button type="button" class="lnk" data-signup>註冊新戶口</button></span><span class="hint">登入先可以加命例、投票同加備註。</span></form>`;
+    :`${[['google','G','#4285f4','Google'],['discord','D','#5865f2','Discord']].map(([pv,ic,col,nm])=>`<a class="gbtn" href="${CLOUD.url}/auth/v1/authorize?provider=${pv}&redirect_to=${encodeURIComponent(location.origin+location.pathname)}"><b style="color:${col}">${ic}</b> 用 ${nm} 登入</a>`).join('')}<p class="hint" style="text-align:center;margin:6px 0">或者用電郵</p><form id="loginF" class="cadd"><input type="email" id="lgEmail" required placeholder="電郵" autocomplete="email" aria-label="電郵"><input type="password" id="lgPass" required minlength="6" placeholder="密碼（最少 6 個字）" autocomplete="current-password" aria-label="密碼"><input type="text" id="lgName" maxlength="40" placeholder="顯示名稱（註冊時用，可留空）" aria-label="顯示名稱"><span class="row"><button type="submit" class="go sm">登入</button><button type="button" class="lnk" data-signup>註冊新戶口</button><button type="button" class="lnk" data-forgot>忘記密碼？</button></span><span class="hint">登入先可以加命例、投票同加備註。</span></form>`;
   
 }
 // 用干支搵命例：「庚辰」「日柱庚辰」「日庚辰」，或者「魁罡」「坐辰戌」「陽刃」「陽刃逢沖」；幾個詞用空格分開要全部中
@@ -4856,6 +4858,10 @@ document.addEventListener('click',e=>{
   if(t.hasAttribute('data-editcancel')){EDIT=false;renderCases();return;}
   if(t.hasAttribute('data-resend')){const em=$('lgEmail')&&$('lgEmail').value.trim();if(!em)return;t.disabled=true;
     auth('resend?redirect_to='+encodeURIComponent(location.origin+location.pathname),{type:'signup',email:em}).then(()=>{$('caseMsg').textContent=`已重寄確認電郵去 ${em}，請睇埋垃圾郵件匣。`;}).catch(err=>{$('caseMsg').textContent='重寄失敗：'+err.message+'（Supabase 每個鐘只可以寄幾封，遲啲再試）';});return;}
+  // 忘記密碼：寄重設連結去電郵，撳返嚟網址會帶 type=recovery，開「設定新密碼」框
+  if(t.hasAttribute('data-forgot')){const em=$('lgEmail')&&$('lgEmail').value.trim(),m=$('caseMsg');if(!em||!/^\S+@\S+\.\S+$/.test(em)){m.textContent='請先喺上面填你註冊用嘅電郵，再撳「忘記密碼？」。';$('lgEmail')&&$('lgEmail').focus();return;}
+    t.disabled=true;m.textContent='寄緊…';
+    auth('recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:em}).then(()=>{m.textContent=`如果 ${em} 有註冊，重設密碼嘅連結已經寄咗去，請睇埋垃圾郵件匣。撳連結返嚟網站就可以設定新密碼。（用 Google／Discord 登入嘅戶口唔使密碼）`;}).catch(err=>{m.textContent='寄唔到：'+err.message+'（Supabase 每個鐘只可以寄幾封，遲啲再試）';}).finally(()=>{t.disabled=false;});return;}
   if(t.hasAttribute('data-logout')){saveSess(null);ADMIN=false;TIER='';reloadCases();return;}
   if(t.hasAttribute('data-signup')){const em=$('lgEmail').value.trim(),pw=$('lgPass').value;if(!em||pw.length<6){$('caseMsg').textContent='請填電郵同最少 6 個字嘅密碼。';return;}
     auth('signup?redirect_to='+encodeURIComponent(location.href.split('#')[0]),{email:em,password:pw,data:{name:$('lgName').value.trim()||em.split('@')[0]}}).then(async j=>{if(j.access_token){saveSess(sessFrom(j));await checkAdmin();reloadCases();}else $('caseMsg').textContent='已寄確認電郵畀你，撳咗電郵入面條 link 之後再登入。';}).catch(err=>$('caseMsg').textContent='註冊失敗：'+err.message);return;}
@@ -5028,13 +5034,26 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-mnt]
   try{const r=await api('site_maint?id=eq.1',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({on_:on,updated_at:new Date().toISOString()})});if(!Array.isArray(r)||!r.length)throw new Error('冇權限');MNT.on=on;maintApply();}catch(x){alert('改唔到：'+x.message);}});
 document.addEventListener('submit',async e=>{if(e.target.id!=='mntF')return;e.preventDefault();const m=$('mntLm');m.textContent='登入緊…';
   try{const j=await auth('token?grant_type=password',{email:$('mntEm').value.trim(),password:$('mntPw').value});saveSess(sessFrom(j));await checkAdmin();$('mntLogin').dataset.k='x';await maintLoad();renderAuth();if(ADMIN||MNT.me){track('visit');reloadCases();}m.textContent='';}catch(x){m.textContent='登入唔到：'+x.message;}});
+// 設定新密碼（撳重設密碼連結返嚟之後）
+function pwOpen(){const d=$('pwDlg');if(!d)return;$('pwWho').textContent=SESSION?'戶口：'+(SESSION.user.email||''):'';$('pwMsg').textContent='';$('pwF').reset();try{d.showModal();}catch(e){d.setAttribute('open','');}setTimeout(()=>$('pwNew').focus(),50);}
+document.addEventListener('click',e=>{if(e.target.closest('[data-pwx]'))$('pwDlg').close();});
+document.addEventListener('submit',async e=>{if(e.target.id!=='pwF')return;e.preventDefault();const m=$('pwMsg'),a=$('pwNew').value,b=$('pwNew2').value,btn=e.target.querySelector('[type=submit]');
+  if(a.length<6){m.textContent='密碼最少要 6 個字。';return;}if(a!==b){m.textContent='兩次輸入嘅密碼唔一樣。';return;}
+  btn.disabled=true;m.textContent='儲存緊…';
+  try{const tk=await token();if(!tk)throw new Error('連結過咗期，請再撳一次「忘記密碼？」');
+    const r=await fetch(CLOUD.url+'/auth/v1/user',{method:'PUT',headers:{apikey:CLOUD.key,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({password:a})});
+    const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(/same|different/i.test(j.msg||j.message||'')?'新密碼唔可以同舊密碼一樣':(j.msg||j.error_description||j.message||r.status));
+    m.textContent='✅ 已經改好密碼，下次用新密碼登入。';setTimeout(()=>$('pwDlg').close(),1500);}
+  catch(x){m.textContent='改唔到：'+x.message;}finally{btn.disabled=false;}});
 (async()=>{
   if(CLOUD){
     // 撳完確認電郵條 link 返嚟，網址會帶住登入資料
     const h=new URLSearchParams(location.hash.slice(1));
+    const RECOV=h.get('type')==='recovery';
     if(h.get('access_token')){try{const r=await fetch(CLOUD.url+'/auth/v1/user',{headers:{apikey:CLOUD.key,Authorization:'Bearer '+h.get('access_token')}});const u=await r.json();
       if(r.ok)saveSess({access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),expires_at:+h.get('expires_at')||Math.floor(Date.now()/1000)+3600,user:{id:u.id,email:u.email,name:((u.user_metadata||{}).name||(u.user_metadata||{}).full_name||(u.email||'用戶').split('@')[0]).slice(0,40)}});}catch(e){}
-      history.replaceState(null,'',location.pathname+location.search);}
+      history.replaceState(null,'',location.pathname+location.search);
+      if(RECOV&&SESSION)pwOpen();}
     else if(h.get('error_description')){setTimeout(()=>{$('caseMsg').textContent='登入失敗：'+h.get('error_description');},500);history.replaceState(null,'',location.pathname+location.search);SESSION=loadSess();}
     else SESSION=loadSess();
     await Promise.all([checkAdmin(),maintLoad()]);maintApply();
