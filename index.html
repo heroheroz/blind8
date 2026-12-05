@@ -4570,7 +4570,7 @@ const hkT=t=>new Date(t).toLocaleString('zh-HK',{timeZone:'Asia/Hong_Kong',month
 function gtShuf(id,tid){const k=tid+id;if(GT.ord[k])return GT.ord[k];let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))>>>0;const o=[0,1,2,3];for(let i=3;i>0;i--){h=(h*1103515245+12345)>>>0;const j=h%(i+1);[o[i],o[j]]=[o[j],o[i]];}return GT.ord[k]=o;}
 async function gateDraw(){const box=$('np-gate');if(!box)return;clearInterval(GT.timer);
   if(!CLOUD){box.innerHTML='<p class="hint">離線版乜都開晒，唔使考。</p>'+GATE_RULES;return;}
-  if(!SESSION){box.innerHTML='<p>🔒 登入之後先考得入門測試。</p>'+GATE_RULES;return;}
+  if(!SESSION){box.innerHTML='<p>🔒 登入之後先考得入門測試。</p><div id="gtBoard"></div>'+GATE_RULES;gtBoard();return;}
   if(!GATE){box.innerHTML='<p class="hint">載入緊…</p>';await gateLoad();if(!GATE){box.innerHTML='<p class="hint">暫時攞唔到測驗資料，遲啲再試。</p>'+GATE_RULES;return;}}
   const g=GATE;
   if(g.open){if(!QZ.data){box.innerHTML='<p class="hint">載入緊題目…</p>';try{const j=await (await fetch('quiz.json',{cache:'no-cache'})).json();QZ.data=QZ.data||(j.items||[]);}catch(e){box.innerHTML='<p class="hint">載入唔到題目。</p>';return;}}
@@ -4589,11 +4589,27 @@ async function gateDraw(){const box=$('np-gate');if(!box)return;clearInterval(GT
   const best=Math.max(g.pct||0,g.quiz||0),bestSrc=(g.pct||0)>=(g.quiz||0)?'入門測試最高分':'小測驗總答啱率';
   box.innerHTML=`${res}<div class="gtme">${g.lv<100?`<div>你嘅分數：<b style="font-size:1.25em">${best}%</b> <span class="hint">（${bestSrc}）</span></div>`:''}<div>級數：<b class="lvtag lv${Math.min(g.lv,75)}">${g.lv>=100?'管理員（全部開晒）':lvFull(g.lv)}</b> <span class="hint">（40% 入門 · 60% 登堂 · 75% 入室）</span></div><div class="hint">${src.length?'計法：'+src.join('、')+'（取最高）':'未有分數'}</div>${g.lv<100?nxt:''}
     ${g.last?`<div class="hint">上次：${g.last.correct}／${g.last.total}（${hkT(g.last.done)}）</div>`:''}
-    <p>${why?`<span class="hint">${why}</span>`:`<button type="button" class="pri" data-gtstart ${GT.busy?'disabled':''}>開始入門測試（${g.n} 題，限時 ${g.mins} 分鐘）</button> <span class="hint">今個星期仲有 ${g.left} 次</span>`}</p></div>${GATE_RULES}`;}
+    <p>${why?`<span class="hint">${why}</span>`:`<button type="button" class="pri" data-gtstart ${GT.busy?'disabled':''}>開始入門測試（${g.n} 題，限時 ${g.mins} 分鐘）</button> <span class="hint">今個星期仲有 ${g.left} 次</span>`}</p></div><div id="gtBoard"></div>${GATE_RULES}`;gtBoard();}
+// 入門測試每週榜（站長 12-05）：頭 10 名出名，其他只計人數；星期一（香港）換新一週
+const GTB={off:0,c:{}};
+async function gtBoard(off){if(off!=null)GTB.off=off;const el=$('gtBoard');if(!el||!CLOUD)return;const o=GTB.off;
+  const tabs=`<span class="row seg anseg" style="margin:4px 0">${[[0,'今個星期'],[1,'上星期']].map(([v,t])=>`<button type="button" data-gbw="${v}" aria-pressed="${v===o}">${t}</button>`).join('')}</span>`;
+  if(!GTB.c[o]){el.innerHTML=`<h4 style="margin:14px 0 4px">🏆 入門測試每週榜</h4>${tabs}<p class="hint">載入緊…</p>`;
+    try{GTB.c[o]=await api('rpc/gate_board',{method:'POST',body:JSON.stringify({p_off:o})});}catch(e){el.innerHTML='';return;}
+    if(GTB.off!==o)return;}
+  const b=GTB.c[o]||{},top=b.top||[],d=x=>new Date(x).toLocaleDateString('zh-HK',{timeZone:'Asia/Hong_Kong',month:'numeric',day:'numeric'});
+  const rng=b.from?`${d(b.from)}–${d(Date.parse(b.to)-864e5)}`:'';
+  const lvOf=p=>p>=75?75:p>=60?60:p>=40?40:0;
+  const rows=top.map(r=>`<tr${r.me?' class="me"':''}><td>${r.rk===1?'🥇':r.rk===2?'🥈':r.rk===3?'🥉':r.rk}</td><td>${esc(r.name)}${r.title?' '+esc(r.title):''}</td><td><b>${r.pct}%</b> <span class="hint">${r.correct}／${r.total}</span></td><td>${lvFull(lvOf(r.pct))}</td></tr>`).join('');
+  const mine=b.me&&!top.some(r=>r.me)?`<p class="hint">你${o?'上星期':'今個星期'}：第 ${b.me.rk} 名（${b.me.pct}%）</p>`:'';
+  el.innerHTML=`<h4 style="margin:14px 0 4px">🏆 入門測試每週榜 <span class="hint">${rng}</span></h4>${tabs}`+(top.length
+    ?`<table class="audit"><thead><tr><th>名次</th><th>名</th><th>分數</th><th>級數</th></tr></thead><tbody>${rows}</tbody></table>${mine}<p class="hint">${o?'上星期':'今個星期'}共 ${b.takers} 人考咗 ${b.tests} 次，平均最高分 ${b.avg}%。每人計嗰星期最高一次；只列頭 10 名。</p>`
+    :`<p class="hint">${o?'上星期':'今個星期'}未有人考。</p>`);}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-gbw]');if(t)gtBoard(+t.dataset.gbw);});
 async function gateStart(){if(GT.busy)return;GT.busy=true;GT.res=null;try{const r=await api('rpc/gate_start',{method:'POST',body:'{}'});if(r){GATE=r;}}catch(e){}GT.busy=false;gateDraw();}
 async function gateSubmit(){const o=GATE&&GATE.open;if(!o||GT.busy)return;GT.busy=true;const m=$('gtMsg');if(m)m.textContent='計緊分…';const was=LV;
   try{const r=await api('rpc/gate_submit',{method:'POST',body:JSON.stringify({p_id:o.id})});if(r){GATE=r.my||null;if(GATE)LV=GATE.lv;GT.res={correct:r.correct,total:r.total,pct:r.pct,lvUp:LV>was};}}catch(e){if(m)m.textContent='交唔到，再試一次。';GT.busy=false;return;}
-  GT.busy=false;lvApply();if(was<40&&LV>=40){reloadCases();LS.drawn=false;lsDraw();}if(S&&S.dys)render();gateDraw();}
+  GT.busy=false;GTB.c={};lvApply();if(was<40&&LV>=40){reloadCases();LS.drawn=false;lsDraw();}if(S&&S.dys)render();gateDraw();}
 // 1–30 跳題格（站長 12-05）：答咗變色，撳就跳去嗰題（扣返頂部黏住嗰條嘅高度）
 document.addEventListener('click',e=>{const b=e.target.closest('[data-gtjump]');if(!b)return;const li=$('gtq'+b.dataset.gtjump),bar=document.querySelector('.gtbar');if(!li)return;const y=li.getBoundingClientRect().top+scrollY-(bar?bar.getBoundingClientRect().bottom:0)-8;scrollTo({top:y,behavior:'smooth'});});
 document.addEventListener('click',e=>{if(e.target.closest('[data-gtstart]'))gateStart();else if(e.target.closest('[data-gtsubmit]')){const o=GATE&&GATE.open,n=o?Object.keys(o.picks||{}).length:0;if(o&&n<o.q.length&&!confirm(`仲有 ${o.q.length-n} 題未答，確定交卷？`))return;gateSubmit();}});
